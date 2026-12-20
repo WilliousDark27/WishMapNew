@@ -81,9 +81,9 @@ def dashboard_view(request):
     for m in all_maps:
         st = year_stats.setdefault(m.year, {"year": m.year, "maps": 0, "total": 0, "fulfilled": 0})
         st["maps"] += 1
-        items_list = list(m.items.all())
-        st["total"] += len(items_list)
-        st["fulfilled"] += sum(1 for item in items_list if item.is_fulfilled)
+        img_items = [item for item in m.items.all() if item.item_type == WishItem.ItemType.IMAGE]
+        st["total"] += len(img_items)
+        st["fulfilled"] += sum(1 for item in img_items if item.is_fulfilled)
 
     years_summary = sorted(year_stats.values(), key=lambda x: x["year"], reverse=True)
     for y in years_summary:
@@ -280,7 +280,7 @@ def update_item_api(request, item_id):
         if "quote_text" in data:
             item.quote_text = (data["quote_text"] or "").strip()
         if "is_fulfilled" in data:
-            item.is_fulfilled = bool(data["is_fulfilled"])
+            item.is_fulfilled = bool(data["is_fulfilled"]) if item.item_type == WishItem.ItemType.IMAGE else False
         item.save()
         return JsonResponse({"item": _serialize_item(item)})
 
@@ -293,7 +293,11 @@ def update_item_api(request, item_id):
     if "quote_text" in request.POST:
         item.quote_text = (request.POST.get("quote_text") or "").strip()
     if "is_fulfilled" in request.POST:
-        item.is_fulfilled = request.POST.get("is_fulfilled") == "true"
+        item.is_fulfilled = (
+            request.POST.get("is_fulfilled") == "true"
+            if item.item_type == WishItem.ItemType.IMAGE
+            else False
+        )
 
     err = _apply_image_to_item(item, request.FILES.get("image"), request.POST.get("ai_image_data", ""))
     if err:
@@ -387,8 +391,8 @@ def staff_dashboard_view(request):
     summary = {
         "users_count": users.count(),
         "maps_count": WishMap.objects.count(),
-        "items_count": WishItem.objects.count(),
-        "fulfilled_count": WishItem.objects.filter(is_fulfilled=True).count(),
+        "items_count": WishItem.objects.filter(item_type=WishItem.ItemType.IMAGE).count(),
+        "fulfilled_count": WishItem.objects.filter(item_type=WishItem.ItemType.IMAGE, is_fulfilled=True).count(),
     }
     return render(request, "core/staff.html", {"users": users, "summary": summary})
 

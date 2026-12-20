@@ -40,3 +40,5 @@ document.querySelectorAll("#toast-container .toast").forEach((toast) => {
 document.querySelectorAll(".progress-track__fill[data-progress]").forEach((el) => {
     el.style.width = `${el.dataset.progress}%`;
 });
+
+if (window.lucide) window.lucide.createIcons();

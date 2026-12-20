@@ -1,0 +1,264 @@
+{% extends "core/base.html" %}
+{% load static l10n %}
+
+{% block title %}{{ wish_map.title }} — WishMap AI{% endblock %}
+
+{% block extra_styles %}
+    <link rel="stylesheet" href="{% static 'core/css/board.css' %}">
+{% endblock %}
+
+{% block content %}
+    <div class="board-toolbar glass-card">
+        <a class="btn btn--ghost btn--sm" href="{% url 'dashboard' %}">
+            <i class="icon" data-lucide="arrow-left"></i> Назад
+        </a>
+        <span class="board-toolbar__title">{{ wish_map.title }} ({{ wish_map.year }})</span>
+
+        <div class="board-toolbar__palette">
+            <button class="btn btn--primary btn--sm palette-btn" type="button" draggable="true" data-new-type="image">
+                <i class="icon" data-lucide="image-plus"></i> Фото
+            </button>
+            <button class="btn btn--ghost btn--sm palette-btn" type="button" draggable="true" data-new-type="quote">
+                <i class="icon" data-lucide="message-square-quote"></i> Цитата
+            </button>
+        </div>
+
+        <select class="board-toolbar__select" id="sector-focus-select">
+            <option value="">Вся карта 3×3</option>
+            {% for s in sectors %}
+                <option value="{{ forloop.counter0 }}">{{ s.label }}</option>
+            {% endfor %}
+        </select>
+
+        <div class="board-toolbar__zoom">
+            <button class="btn btn--ghost btn--sm" type="button" id="zoom-out">−</button>
+            <span class="board-toolbar__zoom-label" id="zoom-label">100%</span>
+            <button class="btn btn--ghost btn--sm" type="button" id="zoom-in">+</button>
+            <button class="btn btn--ghost btn--sm" type="button" id="zoom-fit">Вписать</button>
+        </div>
+
+        <details class="board-toolbar__bg-details" id="bg-details">
+            <summary class="btn btn--ghost btn--sm board-toolbar__bg-summary">
+                <i class="icon" data-lucide="palette"></i> Фон
+            </summary>
+            <form class="board-toolbar__bg-form" id="bg-form" enctype="multipart/form-data">
+                <select name="background_type" id="bg-type">
+                    <option value="color" {% if wish_map.background_type == "color" %}selected{% endif %}>Цвет</option>
+                    <option value="gradient" {% if wish_map.background_type == "gradient" %}selected{% endif %}>Градиент</option>
+                    <option value="image" {% if wish_map.background_type == "image" %}selected{% endif %}>Изображение</option>
+                </select>
+                <input type="hidden" name="background_value" id="bg-value" value="{{ wish_map.background_value }}">
+                <div class="bg-picker__colors" id="bg-colors-wrap">
+                    <input class="bg-picker__color" type="color" id="bg-color-1" value="#FAFAFD">
+                    <input class="bg-picker__color" type="color" id="bg-color-2" value="#FFE4E6">
+                </div>
+                <div class="bg-picker__presets" id="bg-presets">
+                    <button class="bg-preset" type="button" data-type="color" data-val="#FAFAFD" title="Светлый"></button>
+                    <button class="bg-preset bg-preset--rose" type="button" data-type="gradient" data-val="linear-gradient(135deg, #FFF1F2 0%, #FFE4E6 100%)" title="Розовый"></button>
+                    <button class="bg-preset bg-preset--sky" type="button" data-type="gradient" data-val="linear-gradient(135deg, #EEF2FF 0%, #E0F2FE 100%)" title="Небесный"></button>
+                    <button class="bg-preset bg-preset--sunset" type="button" data-type="gradient" data-val="linear-gradient(135deg, #FEF3C7 0%, #FCE7F3 100%)" title="Тёплый"></button>
+                </div>
+                <div id="bg-image-wrap" hidden>
+                    <input type="file" name="background_image" id="bg-image" accept="image/*">
+                </div>
+                <button class="btn btn--primary btn--sm" type="submit">Применить</button>
+            </form>
+        </details>
+
+        <button class="btn btn--ghost btn--sm" type="button" id="poster-mode-btn">
+            <i class="icon" data-lucide="maximize-2"></i> Полный экран
+        </button>
+        <button class="btn btn--primary btn--sm" type="button" id="download-png-btn">
+            <i class="icon" data-lucide="download"></i> Скачать PNG
+        </button>
+    </div>
+
+    <p class="board-hint">Перетащите «Фото» или «Цитата» прямо в нужный сектор · Клик по названию сектора — приблизить · ПКМ по элементу — меню</p>
+
+    <button class="btn btn--ghost btn--sm board-poster-exit" type="button" id="poster-exit-btn" hidden>
+        <i class="icon" data-lucide="minimize-2"></i> Выйти
+    </button>
+
+    <div class="board-viewport"
+         id="board-viewport"
+         data-map-id="{{ wish_map.id }}"
+         data-map-title="{{ wish_map.title }}"
+         data-map-year="{{ wish_map.year }}"
+         data-csrf="{{ csrf_token }}"
+         data-bg-type="{{ wish_map.background_type }}"
+         data-bg-value="{{ wish_map.background_value }}"
+         data-bg-image="{% if wish_map.background_type == 'image' and wish_map.background_image %}{{ wish_map.background_image.url }}{% endif %}">
+        <div class="board-stage" id="board-stage">
+            <div class="board-grid" id="board-grid">
+                {% for s in sectors %}
+                    <div class="board-sector {% if s.code == 'me' %}board-sector--center{% endif %}"
+                         data-sector="{{ s.code }}"
+                         data-label="{{ s.label }}"
+                         data-index="{{ forloop.counter0 }}">
+                        <button class="board-sector__label" type="button">{{ s.label }}</button>
+                    </div>
+                {% endfor %}
+            </div>
+
+            <div class="board-items-layer" id="board-items-layer">
+                {% for item in items %}
+                    <div class="board-item board-item--style-{{ item.style_variant }} {% if item.is_fulfilled and item.item_type == 'image' %}board-item--fulfilled{% endif %}"
+                         data-id="{{ item.id }}"
+                         data-type="{{ item.item_type }}"
+                         data-sector="{{ item.sector }}"
+                         data-style="{{ item.style_variant }}"
+                         data-fulfilled="{{ item.is_fulfilled|yesno:'true,false' }}"
+                         data-caption="{{ item.caption }}"
+                         data-quote="{{ item.quote_text }}"
+                         data-x="{{ item.offset_x|unlocalize }}"
+                         data-y="{{ item.offset_y|unlocalize }}"
+                         data-w="{{ item.width|unlocalize }}"
+                         data-h="{{ item.height|unlocalize }}"
+                         data-rot="{{ item.rotation|unlocalize }}"
+                         data-z="{{ item.z_index }}">
+                        <div class="board-item__rotate" title="Потяните, чтобы повернуть">
+                            <i class="icon" data-lucide="rotate-cw"></i>
+                        </div>
+                        <div class="board-item__inner">
+                            {% if item.is_fulfilled and item.item_type == "image" %}
+                                <span class="board-item__fulfilled-badge">
+                                    <i class="icon" data-lucide="sparkles"></i> Сбылось
+                                </span>
+                            {% endif %}
+                            {% if item.item_type == "image" and item.image %}
+                                <img class="board-item__img" src="{{ item.image.url }}" alt="{{ item.caption|default:'Мечта' }}">
+                                {% if item.caption and item.style_variant == "polaroid" %}
+                                    <div class="board-item__caption">{{ item.caption }}</div>
+                                {% endif %}
+                            {% else %}
+                                <div class="board-item__quote">«{{ item.quote_text }}»</div>
+                            {% endif %}
+                        </div>
+                    </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+
+    <div class="mobile-dock glass-card">
+        <button class="btn btn--primary palette-btn" type="button" data-new-type="image">
+            <i class="icon" data-lucide="image-plus"></i> Фото
+        </button>
+        <button class="btn btn--ghost palette-btn" type="button" data-new-type="quote">
+            <i class="icon" data-lucide="message-square-quote"></i> Цитата
+        </button>
+    </div>
+
+    <div class="context-menu glass-card" id="item-context-menu" hidden>
+        <button class="context-menu__btn" type="button" id="ctx-edit">
+            <i class="icon" data-lucide="edit-3"></i> Редактировать
+        </button>
+        <button class="context-menu__btn" type="button" id="ctx-fulfilled">
+            <i class="icon" data-lucide="sparkles"></i>
+            <span id="ctx-fulfilled-label">Отметить «Сбылось»</span>
+        </button>
+        <button class="context-menu__btn" type="button" id="ctx-front">
+            <i class="icon" data-lucide="layers"></i> На передний план
+        </button>
+        <button class="context-menu__btn context-menu__btn--danger" type="button" id="ctx-delete">
+            <i class="icon" data-lucide="trash-2"></i> Удалить
+        </button>
+    </div>
+
+    <dialog class="item-modal" id="item-modal">
+        <div class="item-modal__header">
+            <h3 class="item-modal__title" id="item-modal-title">Добавить фото</h3>
+            <button class="btn btn--ghost btn--sm" type="button" id="item-modal-close">
+                <i class="icon" data-lucide="x"></i>
+            </button>
+        </div>
+
+        <form id="item-modal-form">
+            <div id="modal-image-section">
+                <div class="item-modal__tabs">
+                    <button class="item-modal__tab item-modal__tab--active" type="button" id="tab-src-file">
+                        <i class="icon" data-lucide="folder-open"></i> Выбрать файл
+                    </button>
+                    <button class="item-modal__tab" type="button" id="tab-src-ai">
+                        <i class="icon" data-lucide="wand-2"></i> Создать с ИИ
+                    </button>
+                </div>
+
+                <div id="panel-src-file">
+                    <div class="item-modal__field">
+                        <input type="file" id="item-file-input" accept="image/jpeg,image/png,image/webp">
+                        <img class="item-modal__preview-img" id="item-file-preview" alt="Превью" hidden>
+                    </div>
+                </div>
+
+                <div id="panel-src-ai" hidden>
+                    <div class="item-modal__field">
+                        <div class="item-modal__row">
+                            <input class="item-modal__ai-input" type="text" id="ai-img-prompt" placeholder="Например: уютный домик в горах на рассвете">
+                            <button class="btn btn--primary btn--sm" type="button" id="ai-img-gen-btn">Нарисовать</button>
+                        </div>
+                        <span class="item-modal__status" id="ai-img-status"></span>
+                        <div class="item-modal__ai-grid" id="ai-img-grid"></div>
+                        <button class="btn btn--ghost btn--sm" type="button" id="ai-img-more-btn" hidden>+ Ещё вариант</button>
+                    </div>
+                </div>
+
+                <div class="item-modal__field">
+                    <label for="item-img-style">Оформление рамки</label>
+                    <select id="item-img-style">
+                        <option value="polaroid">Полароид</option>
+                        <option value="rounded">Скруглённая</option>
+                        <option value="plain">Без рамки</option>
+                    </select>
+                </div>
+
+                <div class="item-modal__field">
+                    <label for="item-caption-input">Короткая подпись (необязательно)</label>
+                    <input type="text" id="item-caption-input" maxlength="160" placeholder="Оставьте пустым, если нужно только фото">
+                </div>
+            </div>
+
+            <div id="modal-quote-section" hidden>
+                <div class="item-modal__field">
+                    <div class="item-modal__row">
+                        <label for="item-quote-input">Текст цитаты</label>
+                        <button class="btn btn--ghost btn--sm" type="button" id="ai-quote-btn">
+                            <i class="icon" data-lucide="sparkles"></i> Придумать с ИИ
+                        </button>
+                    </div>
+                    <span class="item-modal__status" id="ai-quote-status"></span>
+                    <textarea id="item-quote-input" rows="3" placeholder="Вдохновляющая цитата или аффирмация..."></textarea>
+                </div>
+
+                <div class="item-modal__field">
+                    <label for="item-quote-style">Стиль карточки</label>
+                    <select id="item-quote-style">
+                        <option value="glass">Стекло</option>
+                        <option value="sticker">Стикер</option>
+                        <option value="accent">Красный акцент</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="item-modal__field">
+                <label for="item-sector-select">Сектор карты</label>
+                <select id="item-sector-select">
+                    {% for s in sectors %}
+                        <option value="{{ s.code }}">{{ s.label }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="item-modal__actions">
+                <button class="btn btn--ghost" type="button" id="item-modal-cancel">Отмена</button>
+                <button class="btn btn--primary" type="submit" id="item-modal-submit">Добавить на карту</button>
+            </div>
+        </form>
+    </dialog>
+{% endblock %}
+
+{% block extra_scripts %}
+    <script src="{% static 'core/js/interact.min.js' %}"></script>
+    <script src="{% static 'core/js/html2canvas.min.js' %}"></script>
+    <script src="{% static 'core/js/board.js' %}"></script>
+{% endblock %}

@@ -39,13 +39,13 @@
                                     <div class="map-card__title">{{ m.title }}</div>
                                     <div class="map-card__meta">
                                         <span>Элементов: {{ m.total_items_count }}</span>
-                                        <span>✨ Сбылось: {{ m.fulfilled_count }}</span>
+                                        <span class="map-card__fulfilled"><i class="icon" data-lucide="sparkles"></i> Сбылось: {{ m.fulfilled_count }}</span>
                                     </div>
                                     <div class="map-card__actions">
                                         <a class="btn btn--primary btn--sm map-card__open" href="{% url 'board' m.id %}">Открыть карту</a>
                                         <form class="inline-form" method="post" action="{% url 'delete_map' m.id %}" onsubmit="return confirm('Удалить карту?');">
                                             {% csrf_token %}
-                                            <button class="btn btn--danger btn--sm" type="submit">✕</button>
+                                            <button class="btn btn--danger btn--sm" type="submit" title="Удалить"><i class="icon" data-lucide="trash-2"></i></button>
                                         </form>
                                     </div>
                                 </div>

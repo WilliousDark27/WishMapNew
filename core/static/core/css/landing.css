@@ -116,8 +116,20 @@
 }
 
 .landing-feature__icon {
-    font-size: 26px;
-    margin-bottom: 10px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 48px;
+    height: 48px;
+    border-radius: var(--radius-md);
+    background: rgba(225, 29, 72, 0.1);
+    color: var(--accent-red);
+    margin-bottom: 14px;
+}
+
+.landing-feature__icon .icon {
+    width: 26px;
+    height: 26px;
 }
 
 .landing-feature__desc {

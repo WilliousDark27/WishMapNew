@@ -37,11 +37,11 @@ class WishMap(models.Model):
 
     @property
     def total_items_count(self):
-        return self.items.count()
+        return self.items.filter(item_type=WishItem.ItemType.IMAGE).count()
 
     @property
     def fulfilled_count(self):
-        return self.items.filter(is_fulfilled=True).count()
+        return self.items.filter(item_type=WishItem.ItemType.IMAGE, is_fulfilled=True).count()
 
     @property
     def preview_image_url(self):
