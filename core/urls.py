@@ -8,6 +8,7 @@ urlpatterns = [
     path("login/", views.login_view, name="login"),
     path("logout/", views.logout_view, name="logout"),
     path("profile/", views.profile_view, name="profile"),
+    path("profile/gender/", views.update_gender_view, name="update_gender"),
     path("profile/delete/", views.delete_account_view, name="delete_account"),
 
     path("maps/create/", views.create_map_view, name="create_map"),

@@ -17,10 +17,19 @@
                 <span class="profile-info__label">Email</span>
                 <span class="profile-info__value">{{ request.user.email }}</span>
             </div>
-            <div class="profile-info__row">
-                <span class="profile-info__label">Роль</span>
-                <span class="profile-info__value">{% if request.user.is_staff %}Администратор{% else %}Пользователь{% endif %}</span>
-            </div>
+
+            <form class="profile-form" method="post" action="{% url 'update_gender' %}">
+                {% csrf_token %}
+                <div class="profile-form__field">
+                    <label for="id_profile_gender">Пол (для точной генерации ИИ)</label>
+                    <select name="gender" id="id_profile_gender">
+                        {% for code, label in gender_choices %}
+                            <option value="{{ code }}" {% if profile.gender == code %}selected{% endif %}>{{ label }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <button class="btn btn--ghost btn--sm" type="submit">Сохранить пол</button>
+            </form>
 
             <div class="profile-danger">
                 <h4>Удаление аккаунта</h4>

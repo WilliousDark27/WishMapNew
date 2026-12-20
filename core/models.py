@@ -121,3 +121,26 @@ class WishItem(models.Model):
 
     def __str__(self):
         return self.caption or self.quote_text[:40] or f"Элемент #{self.pk}"
+
+
+
+class UserProfile(models.Model):
+    class Gender(models.TextChoices):
+        NOT_SPECIFIED = "none", "Не указан"
+        MALE = "male", "Мужской"
+        FEMALE = "female", "Женский"
+
+    user = models.OneToOneField(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="profile",
+    )
+    gender = models.CharField(
+        "Пол",
+        max_length=16,
+        choices=Gender.choices,
+        default=Gender.NOT_SPECIFIED,
+    )
+
+    def __str__(self):
+        return f"Профиль {self.user}"

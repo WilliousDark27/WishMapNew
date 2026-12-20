@@ -24,7 +24,7 @@ def _get_client(model: str) -> GigaChat:
     )
 
 
-def generate_board_image(prompt_text: str, style_index: int = 0) -> str | None:
+def generate_board_image(prompt_text: str, style_index: int = 0, gender: str = "none") -> str | None:
     styles = [
         (
             "эстетичная вдохновляющая фотография в стиле Pinterest, мягкий естественный свет, "
@@ -45,6 +45,20 @@ def generate_board_image(prompt_text: str, style_index: int = 0) -> str | None:
     ]
     style = styles[style_index % len(styles)]
 
+    gender_hint = ""
+    if gender == "female":
+        gender_hint = (
+            " Пользователь карты желаний — женщина. Если по смыслу мечты главным героем "
+            "является сам пользователь, изображай женщину. Если в запросе речь о партнёре, "
+            "любви, семье, друзьях или детях — изображай людей естественно по смыслу запроса."
+        )
+    elif gender == "male":
+        gender_hint = (
+            " Пользователь карты желаний — мужчина. Если по смыслу мечты главным героем "
+            "является сам пользователь, изображай мужчину. Если в запросе речь о партнёре, "
+            "любви, семье, друзьях или детях — изображай людей естественно по смыслу запроса."
+        )
+
     with _get_client(IMAGE_MODEL) as giga:
         payload = Chat(
             messages=[
@@ -54,7 +68,7 @@ def generate_board_image(prompt_text: str, style_index: int = 0) -> str | None:
                 ),
                 Messages(
                     role=MessagesRole.USER,
-                    content=f"Нарисуй визуальный образ для карты желаний: «{prompt_text}». Стиль: {style}.",
+                    content=f"Нарисуй визуальный образ для карты желаний: «{prompt_text}». Стиль: {style}.{gender_hint}",
                 ),
             ],
             function_call="auto",
@@ -76,11 +90,16 @@ def generate_board_image(prompt_text: str, style_index: int = 0) -> str | None:
         return f"data:image/webp;base64,{b64_webp}"
 
 
-def generate_sector_quote(sector_label: str, hint: str = "") -> str:
+def generate_sector_quote(sector_label: str, hint: str = "", gender: str = "none") -> str:
     topic = f" по теме «{hint}»" if hint else ""
+    gender_hint = ""
+    if gender == "female":
+        gender_hint = " Если пишешь от первого лица, используй женский род."
+    elif gender == "male":
+        gender_hint = " Если пишешь от первого лица, используй мужской род."
     prompt = (
         f"Придумай одну короткую вдохновляющую цитату или аффирмацию (1–2 предложения, до 140 символов) "
-        f"для сектора карты желаний «{sector_label}»{topic}. "
+        f"для сектора карты желаний «{sector_label}»{topic}.{gender_hint} "
         "Напиши только сам текст цитаты на русском языке, без кавычек, без автора и без пояснений."
     )
     with _get_client(TEXT_MODEL) as giga:

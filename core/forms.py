@@ -1,6 +1,6 @@
 from django import forms
 from django.contrib.auth import get_user_model
-from .models import WishMap
+from .models import WishMap, UserProfile
 
 User = get_user_model()
 
@@ -16,6 +16,12 @@ class RegisterForm(forms.Form):
     password2 = forms.CharField(
         label="Повторите пароль",
         widget=forms.PasswordInput,
+    )
+    gender = forms.ChoiceField(
+        label="Пол (для точной генерации ИИ)",
+        choices=UserProfile.Gender.choices,
+        initial=UserProfile.Gender.NOT_SPECIFIED,
+        required=False,
     )
     agree_pd = forms.BooleanField(
         label="Согласен на обработку персональных данных",

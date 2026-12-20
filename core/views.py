@@ -13,7 +13,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
 
 from .forms import LoginForm, RegisterForm, WishMapForm
-from .models import WishItem, WishMap
+from .models import WishItem, WishMap, UserProfile
 from .services.ai import generate_board_image, generate_daily_quote, generate_sector_quote
 
 User = get_user_model()
@@ -41,6 +41,10 @@ def register_view(request):
             username=email,
             email=email,
             password=form.cleaned_data["password1"],
+        )
+        UserProfile.objects.create(
+            user=user,
+            gender=form.cleaned_data.get("gender") or UserProfile.Gender.NOT_SPECIFIED,
         )
         login(request, user)
         return redirect("dashboard")
@@ -324,8 +328,9 @@ def ai_generate_image_api(request):
     if not prompt:
         return JsonResponse({"error": "Опишите, что нарисовать."}, status=400)
 
+    profile, _ = UserProfile.objects.get_or_create(user=request.user)
     try:
-        image = generate_board_image(prompt, style_index=style_index)
+        image = generate_board_image(prompt, style_index=style_index, gender=profile.gender)
     except Exception:
         return JsonResponse({"error": "ИИ временно недоступен. Загрузите свой файл."}, status=503)
 
@@ -343,8 +348,9 @@ def ai_generate_quote_api(request):
     hint = (data.get("hint") or "").strip()
     sector_label = dict(WishItem.Sector.choices).get(sector_code, "Мечты")
 
+    profile, _ = UserProfile.objects.get_or_create(user=request.user)
     try:
-        quote = generate_sector_quote(sector_label, hint=hint)
+        quote = generate_sector_quote(sector_label, hint=hint, gender=profile.gender)
     except Exception:
         return JsonResponse({"error": "ИИ-сервис временно недоступен."}, status=503)
 
@@ -363,13 +369,34 @@ def ai_daily_quote_api(request):
 
 @login_required
 def profile_view(request):
+    profile, _ = UserProfile.objects.get_or_create(user=request.user)
     password_form = PasswordChangeForm(request.user, request.POST or None)
     if request.method == "POST" and password_form.is_valid():
         user = password_form.save()
         update_session_auth_hash(request, user)
         messages.success(request, "Пароль успешно изменён.")
         return redirect("profile")
-    return render(request, "core/profile.html", {"password_form": password_form})
+    return render(
+        request,
+        "core/profile.html",
+        {
+            "password_form": password_form,
+            "profile": profile,
+            "gender_choices": UserProfile.Gender.choices,
+        },
+    )
+
+
+@login_required
+@require_POST
+def update_gender_view(request):
+    profile, _ = UserProfile.objects.get_or_create(user=request.user)
+    gender = request.POST.get("gender")
+    if gender in UserProfile.Gender.values:
+        profile.gender = gender
+        profile.save(update_fields=["gender"])
+        messages.success(request, "Параметры профиля обновлены.")
+    return redirect("profile")
 
 
 @login_required
