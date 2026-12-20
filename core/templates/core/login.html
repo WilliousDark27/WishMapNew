@@ -1,0 +1,26 @@
+{% extends "core/base.html" %}
+{% load static %}
+
+{% block title %}Вход — WishMap AI{% endblock %}
+
+{% block extra_styles %}
+    <link rel="stylesheet" href="{% static 'core/css/auth.css' %}">
+{% endblock %}
+
+{% block content %}
+    <div class="auth-page">
+        <section class="auth-card glass-card">
+            <div class="auth-tabs">
+                <a class="auth-tabs__link auth-tabs__link--active" href="{% url 'login' %}">Вход</a>
+                <a class="auth-tabs__link" href="{% url 'register' %}">Регистрация</a>
+            </div>
+            <h2>С возвращением</h2>
+            <p class="auth-card__subtitle">Войдите, чтобы открыть свои карты желаний и прогресс по целям.</p>
+            <form class="auth-form" method="post">
+                {% csrf_token %}
+                {{ form.as_p }}
+                <button class="btn btn--primary auth-form__submit" type="submit">Войти</button>
+            </form>
+        </section>
+    </div>
+{% endblock %}

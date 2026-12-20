@@ -1,0 +1,63 @@
+{% extends "core/base.html" %}
+{% load static %}
+
+{% block title %}WishMap AI — Интерактивная карта желаний 3×3{% endblock %}
+
+{% block extra_styles %}
+    <link rel="stylesheet" href="{% static 'core/css/landing.css' %}">
+{% endblock %}
+
+{% block content %}
+    <section class="landing-hero">
+        <div class="landing-hero__content">
+            <span class="landing-hero__badge">✨ Генерация образов и цитат с ИИ</span>
+            <h1 class="landing-hero__title">
+                Ваша личная <span class="landing-hero__accent">карта желаний 3×3</span> за пару минут
+            </h1>
+            <p class="landing-hero__text">
+                Разложите мечты по 9 классическим секторам жизни. Перетаскивайте фотографии, создавайте эстетичные изображения через нейросеть, добавляйте вдохновляющие цитаты и скачивайте готовый постер в HD.
+            </p>
+            <div class="landing-hero__actions">
+                <a class="btn btn--primary" href="{% url 'register' %}">Создать карту бесплатно</a>
+                <a class="btn btn--ghost" href="{% url 'login' %}">У меня уже есть аккаунт</a>
+            </div>
+        </div>
+
+        <div class="landing-preview glass-card">
+            <div class="landing-preview__grid">
+                {% for s in sectors %}
+                    <div class="landing-preview__cell {% if s.code == 'me' %}landing-preview__cell--center{% endif %}">
+                        <span>{{ s.label }}</span>
+                        <span class="landing-preview__quote">
+                            {% if s.code == 'me' %}Главный фокус{% else %}Картинка · Цитата{% endif %}
+                        </span>
+                    </div>
+                {% endfor %}
+            </div>
+        </div>
+    </section>
+
+    <section class="landing-features">
+        <article class="landing-feature glass-card">
+            <div class="landing-feature__icon">🧩</div>
+            <h3>Живая сетка 3×3</h3>
+            <p class="landing-feature__desc">
+                Перетаскивайте картинки и цитаты прямо на нужный сектор, вращайте их, меняйте размер и выбирайте стиль рамки «Полароид».
+            </p>
+        </article>
+        <article class="landing-feature glass-card">
+            <div class="landing-feature__icon">🎨</div>
+            <h3>ИИ-художник и цитаты</h3>
+            <p class="landing-feature__desc">
+                Загружайте свои фото или рисуйте уникальные образы через GigaChat. Подбирайте вдохновляющие аффирмации в один клик.
+            </p>
+        </article>
+        <article class="landing-feature glass-card">
+            <div class="landing-feature__icon">📥</div>
+            <h3>Постер и итоги года</h3>
+            <p class="landing-feature__desc">
+                Скачивайте готовую карту одной картинкой для обоев или печати, отмечайте сбывшиеся мечты и смотрите статистику по годам.
+            </p>
+        </article>
+    </section>
+{% endblock %}

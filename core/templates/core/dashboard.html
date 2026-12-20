@@ -1,0 +1,93 @@
+{% extends "core/base.html" %}
+{% load static %}
+
+{% block title %}Мои карты желаний — WishMap AI{% endblock %}
+
+{% block extra_styles %}
+    <link rel="stylesheet" href="{% static 'core/css/dashboard.css' %}">
+{% endblock %}
+
+{% block content %}
+    <div class="dashboard">
+        <div class="dashboard__main">
+            <section class="dashboard-card glass-card">
+                <div class="dashboard-header">
+                    <h2>Мои карты желаний</h2>
+                    {% if years_summary %}
+                        <div class="year-tabs">
+                            <a class="year-tabs__link {% if not selected_year %}year-tabs__link--active{% endif %}" href="{% url 'dashboard' %}">Все годы</a>
+                            {% for y in years_summary %}
+                                <a class="year-tabs__link {% if selected_year == y.year|stringformat:'s' %}year-tabs__link--active{% endif %}" href="?year={{ y.year }}">{{ y.year }}</a>
+                            {% endfor %}
+                        </div>
+                    {% endif %}
+                </div>
+
+                {% if maps %}
+                    <div class="map-grid">
+                        {% for m in maps %}
+                            <article class="map-card glass-card">
+                                <div class="map-card__cover-wrap">
+                                    {% if m.preview_image_url %}
+                                        <img class="map-card__cover" src="{{ m.preview_image_url }}" alt="{{ m.title }}">
+                                    {% else %}
+                                        <div class="map-card__cover map-card__cover--placeholder">3×3</div>
+                                    {% endif %}
+                                    <span class="map-card__year">{{ m.year }}</span>
+                                </div>
+                                <div class="map-card__body">
+                                    <div class="map-card__title">{{ m.title }}</div>
+                                    <div class="map-card__meta">
+                                        <span>Элементов: {{ m.total_items_count }}</span>
+                                        <span>✨ Сбылось: {{ m.fulfilled_count }}</span>
+                                    </div>
+                                    <div class="map-card__actions">
+                                        <a class="btn btn--primary btn--sm map-card__open" href="{% url 'board' m.id %}">Открыть карту</a>
+                                        <form class="inline-form" method="post" action="{% url 'delete_map' m.id %}" onsubmit="return confirm('Удалить карту?');">
+                                            {% csrf_token %}
+                                            <button class="btn btn--danger btn--sm" type="submit">✕</button>
+                                        </form>
+                                    </div>
+                                </div>
+                            </article>
+                        {% endfor %}
+                    </div>
+                {% else %}
+                    <p>Пока нет карт за выбранный период. Создайте первую карту желаний справа!</p>
+                {% endif %}
+            </section>
+
+            <section class="dashboard-card glass-card">
+                <h3>Итоги исполнения по годам</h3>
+                {% if years_summary %}
+                    <ul class="years-list">
+                        {% for y in years_summary %}
+                            <li class="years-list__item">
+                                <div class="years-list__row">
+                                    <span class="years-list__year">{{ y.year }} год</span>
+                                    <span class="years-list__stats">Карт: {{ y.maps }} · Сбылось {{ y.fulfilled }} из {{ y.total }} ({{ y.percent }}%)</span>
+                                </div>
+                                <div class="progress-track">
+                                    <div class="progress-track__fill" data-progress="{{ y.percent }}"></div>
+                                </div>
+                            </li>
+                        {% endfor %}
+                    </ul>
+                {% else %}
+                    <p>Здесь появится статистика сбывшихся желаний по годам.</p>
+                {% endif %}
+            </section>
+        </div>
+
+        <aside class="dashboard__aside">
+            <section class="dashboard-card glass-card">
+                <h3>Создать карту 3×3</h3>
+                <form class="map-form" method="post" action="{% url 'create_map' %}" enctype="multipart/form-data">
+                    {% csrf_token %}
+                    {{ form.as_p }}
+                    <button class="btn btn--primary map-form__submit" type="submit">Создать карту</button>
+                </form>
+            </section>
+        </aside>
+    </div>
+{% endblock %}

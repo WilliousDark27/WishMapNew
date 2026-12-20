@@ -1,0 +1,63 @@
+{% extends "core/base.html" %}
+{% load static %}
+
+{% block title %}Профиль — WishMap AI{% endblock %}
+
+{% block extra_styles %}
+    <link rel="stylesheet" href="{% static 'core/css/profile.css' %}">
+{% endblock %}
+
+{% block content %}
+    <h2>Профиль и настройки</h2>
+
+    <div class="profile-grid">
+        <section class="profile-card glass-card">
+            <h3>Аккаунт</h3>
+            <div class="profile-info__row">
+                <span class="profile-info__label">Email</span>
+                <span class="profile-info__value">{{ request.user.email }}</span>
+            </div>
+            <div class="profile-info__row">
+                <span class="profile-info__label">Роль</span>
+                <span class="profile-info__value">{% if request.user.is_staff %}Администратор{% else %}Пользователь{% endif %}</span>
+            </div>
+
+            <div class="profile-danger">
+                <h4>Удаление аккаунта</h4>
+                <p>Все карты, карточки, изображения и шаги будут удалены безвозвратно.</p>
+                <form method="post" action="{% url 'delete_account' %}" onsubmit="return confirm('Удалить аккаунт и все карты безвозвратно?');">
+                    {% csrf_token %}
+                    <button class="btn btn--danger" type="submit">Удалить аккаунт</button>
+                </form>
+            </div>
+        </section>
+
+        <section class="profile-card glass-card">
+            <h3>Сменить пароль</h3>
+            <form class="profile-form" method="post">
+                {% csrf_token %}
+                {{ password_form.non_field_errors }}
+
+                <div class="profile-form__field">
+                    <label for="id_old_password">Текущий пароль</label>
+                    <input type="password" name="old_password" id="id_old_password" autocomplete="current-password" required>
+                    {{ password_form.old_password.errors }}
+                </div>
+
+                <div class="profile-form__field">
+                    <label for="id_new_password1">Новый пароль (не менее 8 символов)</label>
+                    <input type="password" name="new_password1" id="id_new_password1" autocomplete="new-password" required>
+                    {{ password_form.new_password1.errors }}
+                </div>
+
+                <div class="profile-form__field">
+                    <label for="id_new_password2">Повторите новый пароль</label>
+                    <input type="password" name="new_password2" id="id_new_password2" autocomplete="new-password" required>
+                    {{ password_form.new_password2.errors }}
+                </div>
+
+                <button class="btn btn--primary" type="submit">Обновить пароль</button>
+            </form>
+        </section>
+    </div>
+{% endblock %}
