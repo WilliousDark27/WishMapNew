@@ -26,23 +26,6 @@
     min-width: 150px;
 }
 
-.board-toolbar__zoom {
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
-    background: var(--bg-subtle);
-    padding: 3px 6px;
-    border-radius: var(--radius-sm);
-}
-
-.board-toolbar__zoom-label {
-    font-family: var(--font-mono);
-    font-size: 12px;
-    font-weight: 600;
-    min-width: 40px;
-    text-align: center;
-}
-
 .board-toolbar__bg-details {
     position: relative;
 }
@@ -56,7 +39,7 @@
     margin-top: 8px;
     display: flex;
     flex-direction: column;
-    gap: 8px;
+    gap: 10px;
     padding: 12px;
     background: var(--bg-glass-strong);
     border: 1px solid var(--border-light);
@@ -128,11 +111,37 @@
     border: none;
 }
 
-.board-poster-exit {
-    position: fixed;
-    top: 16px;
-    right: 16px;
-    z-index: 210;
+.board-floating-controls {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    z-index: 25;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 5px 8px;
+    border-radius: var(--radius-md);
+    background: var(--bg-glass-strong);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+    border: 1px solid var(--border-light);
+    box-shadow: var(--shadow-card);
+}
+
+.board-floating-controls__zoom-label {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    font-weight: 600;
+    min-width: 40px;
+    text-align: center;
+    color: var(--text-primary);
+}
+
+.board-floating-controls__divider {
+    width: 1px;
+    height: 18px;
+    background: var(--border-medium);
+    margin: 0 2px;
 }
 
 .board-stage {
@@ -170,6 +179,8 @@
 }
 
 .board-sector__label {
+    position: relative;
+    z-index: 9999;
     display: inline-flex;
     align-items: center;
     padding: 4px 10px;
@@ -182,8 +193,6 @@
     color: var(--text-secondary);
     cursor: pointer;
     transition: background var(--transition-fast), color var(--transition-fast);
-    position: relative;
-    z-index: 9999;
 }
 
 .board-sector__label:hover {
@@ -565,7 +574,13 @@
         right: 0;
         top: calc(100% + 6px);
         z-index: 40;
-        min-width: 240px;
+        min-width: 290px;
         box-shadow: var(--shadow-card);
+    }
+
+    .board-floating-controls {
+        top: auto;
+        right: 12px;
+        bottom: 12px;
     }
 }

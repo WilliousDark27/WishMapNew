@@ -480,6 +480,63 @@ label {
 .toast--warning { border-left-color: var(--status-warning); }
 .toast--error { border-left-color: var(--status-error); }
 
+.seg-group {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 4px;
+    background: var(--bg-subtle);
+    padding: 4px;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border-light);
+}
+
+.seg-group--two {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.seg-item {
+    position: relative;
+    cursor: pointer;
+    margin: 0;
+}
+
+.seg-item__input {
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+}
+
+.seg-item__label {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    padding: 8px 4px;
+    border-radius: 8px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-secondary);
+    text-align: center;
+    line-height: 1.2;
+    transition: background var(--transition-fast), color var(--transition-fast), box-shadow var(--transition-fast);
+}
+
+.seg-item__label:hover {
+    color: var(--text-primary);
+    background: rgba(255, 255, 255, 0.55);
+}
+
+.seg-item__input:checked + .seg-item__label {
+    background: #fff;
+    color: var(--accent-red);
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.08);
+}
+
+.seg-item__input:focus-visible + .seg-item__label {
+    outline: 2px solid var(--accent-red);
+    outline-offset: 1px;
+}
+
 @media (min-width: 768px) {
     h1 { font-size: 28px; }
     h2 { font-size: 22px; margin-bottom: 14px; }
@@ -538,3 +595,4 @@ label {
         padding: 28px;
     }
 }
+

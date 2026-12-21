@@ -182,6 +182,31 @@
     width: 100%;
 }
 
+.map-card__cover {
+    height: auto;
+    aspect-ratio: 16 / 10;
+}
+
+.map-form__field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-bottom: 12px;
+}
+
+.theme-swatch {
+    width: 14px;
+    height: 14px;
+    border-radius: 999px;
+    border: 1px solid rgba(15, 23, 42, 0.15);
+    flex-shrink: 0;
+}
+
+.theme-swatch--light { background: #FAFAFD; }
+.theme-swatch--rose { background: linear-gradient(135deg, #FFF1F2, #FFE4E6); }
+.theme-swatch--sky { background: linear-gradient(135deg, #EEF2FF, #E0F2FE); }
+.theme-swatch--sunset { background: linear-gradient(135deg, #FEF3C7, #FCE7F3); }
+
 @media (min-width: 768px) {
     .dashboard-header {
         flex-direction: row;

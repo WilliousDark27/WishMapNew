@@ -21,19 +21,22 @@
             <form class="profile-form" method="post" action="{% url 'update_gender' %}">
                 {% csrf_token %}
                 <div class="profile-form__field">
-                    <label for="id_profile_gender">Пол (для точной генерации ИИ)</label>
-                    <select name="gender" id="id_profile_gender">
+                    <label>Пол (для точной генерации ИИ)</label>
+                    <div class="seg-group">
                         {% for code, label in gender_choices %}
-                            <option value="{{ code }}" {% if profile.gender == code %}selected{% endif %}>{{ label }}</option>
+                            <label class="seg-item">
+                                <input class="seg-item__input" type="radio" name="gender" value="{{ code }}" {% if profile.gender == code %}checked{% endif %}>
+                                <span class="seg-item__label">{{ label }}</span>
+                            </label>
                         {% endfor %}
-                    </select>
+                    </div>
                 </div>
-                <button class="btn btn--ghost btn--sm" type="submit">Сохранить пол</button>
+                <button class="btn btn--ghost btn--sm" type="submit">Сохранить</button>
             </form>
 
             <div class="profile-danger">
                 <h4>Удаление аккаунта</h4>
-                <p>Все карты, карточки, изображения и шаги будут удалены безвозвратно.</p>
+                <p>Все карты, фотографии и цитаты будут удалены безвозвратно.</p>
                 <form method="post" action="{% url 'delete_account' %}" onsubmit="return confirm('Удалить аккаунт и все карты безвозвратно?');">
                     {% csrf_token %}
                     <button class="btn btn--danger" type="submit">Удалить аккаунт</button>

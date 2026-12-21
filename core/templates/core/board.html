@@ -30,23 +30,25 @@
             {% endfor %}
         </select>
 
-        <div class="board-toolbar__zoom">
-            <button class="btn btn--ghost btn--sm" type="button" id="zoom-out">−</button>
-            <span class="board-toolbar__zoom-label" id="zoom-label">100%</span>
-            <button class="btn btn--ghost btn--sm" type="button" id="zoom-in">+</button>
-            <button class="btn btn--ghost btn--sm" type="button" id="zoom-fit">Вписать</button>
-        </div>
-
         <details class="board-toolbar__bg-details" id="bg-details">
             <summary class="btn btn--ghost btn--sm board-toolbar__bg-summary">
                 <i class="icon" data-lucide="palette"></i> Фон
             </summary>
             <form class="board-toolbar__bg-form" id="bg-form" enctype="multipart/form-data">
-                <select name="background_type" id="bg-type">
-                    <option value="color" {% if wish_map.background_type == "color" %}selected{% endif %}>Цвет</option>
-                    <option value="gradient" {% if wish_map.background_type == "gradient" %}selected{% endif %}>Градиент</option>
-                    <option value="image" {% if wish_map.background_type == "image" %}selected{% endif %}>Изображение</option>
-                </select>
+                <div class="seg-group">
+                    <label class="seg-item">
+                        <input class="seg-item__input" type="radio" name="background_type" value="color" {% if wish_map.background_type == "color" %}checked{% endif %}>
+                        <span class="seg-item__label">Цвет</span>
+                    </label>
+                    <label class="seg-item">
+                        <input class="seg-item__input" type="radio" name="background_type" value="gradient" {% if wish_map.background_type == "gradient" %}checked{% endif %}>
+                        <span class="seg-item__label">Градиент</span>
+                    </label>
+                    <label class="seg-item">
+                        <input class="seg-item__input" type="radio" name="background_type" value="image" {% if wish_map.background_type == "image" %}checked{% endif %}>
+                        <span class="seg-item__label">Фото</span>
+                    </label>
+                </div>
                 <input type="hidden" name="background_value" id="bg-value" value="{{ wish_map.background_value }}">
                 <div class="bg-picker__colors" id="bg-colors-wrap">
                     <input class="bg-picker__color" type="color" id="bg-color-1" value="#FAFAFD">
@@ -65,19 +67,12 @@
             </form>
         </details>
 
-        <button class="btn btn--ghost btn--sm" type="button" id="poster-mode-btn">
-            <i class="icon" data-lucide="maximize-2"></i> Полный экран
-        </button>
         <button class="btn btn--primary btn--sm" type="button" id="download-png-btn">
             <i class="icon" data-lucide="download"></i> Скачать PNG
         </button>
     </div>
 
-    <p class="board-hint">Перетащите «Фото» или «Цитата» прямо в нужный сектор · Клик по названию сектора — приблизить · ПКМ по элементу — меню</p>
-
-    <button class="btn btn--ghost btn--sm board-poster-exit" type="button" id="poster-exit-btn" hidden>
-        <i class="icon" data-lucide="minimize-2"></i> Выйти
-    </button>
+    <p class="board-hint">ПКМ по пустому месту — добавить · Перетаскивайте фото и цитаты · Клик по названию сектора — приблизить · ПКМ по элементу — меню</p>
 
     <div class="board-viewport"
          id="board-viewport"
@@ -138,6 +133,19 @@
                 {% endfor %}
             </div>
         </div>
+
+        <div class="board-floating-controls">
+            <button class="btn btn--ghost btn--sm" type="button" id="zoom-out" title="Уменьшить">−</button>
+            <span class="board-floating-controls__zoom-label" id="zoom-label">100%</span>
+            <button class="btn btn--ghost btn--sm" type="button" id="zoom-in" title="Увеличить">+</button>
+            <button class="btn btn--ghost btn--sm" type="button" id="zoom-fit" title="Вписать всю карту" aria-label="Вписать всю карту">
+                <i class="icon" data-lucide="scan"></i>
+            </button>
+            <span class="board-floating-controls__divider"></span>
+            <button class="btn btn--ghost btn--sm" type="button" id="poster-toggle-btn" title="Полный экран" aria-label="Полный экран">
+                <i class="icon" data-lucide="maximize-2"></i>
+            </button>
+        </div>
     </div>
 
     <div class="mobile-dock glass-card">
@@ -162,6 +170,15 @@
         </button>
         <button class="context-menu__btn context-menu__btn--danger" type="button" id="ctx-delete">
             <i class="icon" data-lucide="trash-2"></i> Удалить
+        </button>
+    </div>
+
+    <div class="context-menu glass-card" id="board-context-menu" hidden>
+        <button class="context-menu__btn" type="button" id="bctx-add-image">
+            <i class="icon" data-lucide="image-plus"></i> Добавить фото
+        </button>
+        <button class="context-menu__btn" type="button" id="bctx-add-quote">
+            <i class="icon" data-lucide="message-square-quote"></i> Добавить цитату
         </button>
     </div>
 
@@ -195,6 +212,9 @@
                     <div class="item-modal__field">
                         <div class="item-modal__row">
                             <input class="item-modal__ai-input" type="text" id="ai-img-prompt" placeholder="Например: уютный домик в горах на рассвете">
+                            <button class="btn btn--ghost btn--sm" type="button" id="ai-img-idea-btn" title="Подставить идею">
+                                <i class="icon" data-lucide="lightbulb"></i> Идея
+                            </button>
                             <button class="btn btn--primary btn--sm" type="button" id="ai-img-gen-btn">Нарисовать</button>
                         </div>
                         <span class="item-modal__status" id="ai-img-status"></span>
@@ -204,15 +224,24 @@
                 </div>
 
                 <div class="item-modal__field">
-                    <label for="item-img-style">Оформление рамки</label>
-                    <select id="item-img-style">
-                        <option value="polaroid">Полароид</option>
-                        <option value="rounded">Скруглённая</option>
-                        <option value="plain">Без рамки</option>
-                    </select>
+                    <label>Оформление рамки</label>
+                    <div class="seg-group">
+                        <label class="seg-item">
+                            <input class="seg-item__input" type="radio" name="img_style" value="polaroid" checked>
+                            <span class="seg-item__label">Полароид</span>
+                        </label>
+                        <label class="seg-item">
+                            <input class="seg-item__input" type="radio" name="img_style" value="rounded">
+                            <span class="seg-item__label">Скруглённая</span>
+                        </label>
+                        <label class="seg-item">
+                            <input class="seg-item__input" type="radio" name="img_style" value="plain">
+                            <span class="seg-item__label">Без рамки</span>
+                        </label>
+                    </div>
                 </div>
 
-                <div class="item-modal__field">
+                <div class="item-modal__field" id="item-caption-wrap">
                     <label for="item-caption-input">Короткая подпись (необязательно)</label>
                     <input type="text" id="item-caption-input" maxlength="160" placeholder="Оставьте пустым, если нужно только фото">
                 </div>
@@ -231,12 +260,21 @@
                 </div>
 
                 <div class="item-modal__field">
-                    <label for="item-quote-style">Стиль карточки</label>
-                    <select id="item-quote-style">
-                        <option value="glass">Стекло</option>
-                        <option value="sticker">Стикер</option>
-                        <option value="accent">Красный акцент</option>
-                    </select>
+                    <label>Стиль карточки</label>
+                    <div class="seg-group">
+                        <label class="seg-item">
+                            <input class="seg-item__input" type="radio" name="quote_style" value="glass" checked>
+                            <span class="seg-item__label">Стекло</span>
+                        </label>
+                        <label class="seg-item">
+                            <input class="seg-item__input" type="radio" name="quote_style" value="sticker">
+                            <span class="seg-item__label">Стикер</span>
+                        </label>
+                        <label class="seg-item">
+                            <input class="seg-item__input" type="radio" name="quote_style" value="accent">
+                            <span class="seg-item__label">Акцент</span>
+                        </label>
+                    </div>
                 </div>
             </div>
 

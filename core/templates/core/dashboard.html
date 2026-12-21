@@ -38,7 +38,7 @@
                                 <div class="map-card__body">
                                     <div class="map-card__title">{{ m.title }}</div>
                                     <div class="map-card__meta">
-                                        <span>Элементов: {{ m.total_items_count }}</span>
+                                        <span>Желаний: {{ m.total_items_count }}</span>
                                         <span class="map-card__fulfilled"><i class="icon" data-lucide="sparkles"></i> Сбылось: {{ m.fulfilled_count }}</span>
                                     </div>
                                     <div class="map-card__actions">
@@ -82,12 +82,59 @@
         <aside class="dashboard__aside">
             <section class="dashboard-card glass-card">
                 <h3>Создать карту 3×3</h3>
-                <form class="map-form" method="post" action="{% url 'create_map' %}" enctype="multipart/form-data">
+                <form class="map-form" method="post" action="{% url 'create_map' %}" id="create-map-form">
                     {% csrf_token %}
-                    {{ form.as_p }}
+                    <input type="hidden" name="background_type" id="dash-bg-type" value="color">
+                    <input type="hidden" name="background_value" id="dash-bg-value" value="#FAFAFD">
+
+                    <div class="map-form__field">
+                        <label for="id_title">Название карты</label>
+                        <input type="text" name="title" id="id_title" maxlength="100" placeholder="Например: Моя карта" required>
+                    </div>
+
+                    <div class="map-form__field">
+                        <label for="id_year">Год</label>
+                        <input type="number" name="year" id="id_year" value="2027" min="2020" max="2050" required>
+                    </div>
+
+                    <div class="map-form__field">
+                        <label>Фон (можно поменять позже)</label>
+                        <div class="seg-group seg-group--two">
+                            <label class="seg-item">
+                                <input class="seg-item__input" type="radio" name="theme_preset" data-type="color" data-val="#FAFAFD" checked>
+                                <span class="seg-item__label"><span class="theme-swatch theme-swatch--light"></span> Светлая</span>
+                            </label>
+                            <label class="seg-item">
+                                <input class="seg-item__input" type="radio" name="theme_preset" data-type="gradient" data-val="linear-gradient(135deg, #FFF1F2 0%, #FFE4E6 100%)">
+                                <span class="seg-item__label"><span class="theme-swatch theme-swatch--rose"></span> Розовая</span>
+                            </label>
+                            <label class="seg-item">
+                                <input class="seg-item__input" type="radio" name="theme_preset" data-type="gradient" data-val="linear-gradient(135deg, #EEF2FF 0%, #E0F2FE 100%)">
+                                <span class="seg-item__label"><span class="theme-swatch theme-swatch--sky"></span> Небесная</span>
+                            </label>
+                            <label class="seg-item">
+                                <input class="seg-item__input" type="radio" name="theme_preset" data-type="gradient" data-val="linear-gradient(135deg, #FEF3C7 0%, #FCE7F3 100%)">
+                                <span class="seg-item__label"><span class="theme-swatch theme-swatch--sunset"></span> Тёплая</span>
+                            </label>
+                        </div>
+                    </div>
+
                     <button class="btn btn--primary map-form__submit" type="submit">Создать карту</button>
                 </form>
             </section>
         </aside>
     </div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+    const dashBgType = document.getElementById("dash-bg-type");
+    const dashBgValue = document.getElementById("dash-bg-value");
+    document.querySelectorAll('input[name="theme_preset"]').forEach((radio) => {
+        radio.addEventListener("change", () => {
+            dashBgType.value = radio.dataset.type;
+            dashBgValue.value = radio.dataset.val;
+        });
+    });
+</script>
 {% endblock %}

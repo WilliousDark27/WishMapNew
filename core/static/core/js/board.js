@@ -11,6 +11,18 @@ const SECTOR_H = 240;
 
 const SECTORS = Array.from(document.querySelectorAll(".board-sector")).map((el) => el.dataset.sector);
 
+const SECTOR_IDEAS = {
+    wealth: "современная светлая вилла с бассейном на закате",
+    fame: "выступление на большой красивой сцене в лучах софитов",
+    love: "романтический ужин при свечах на террасе с видом на море",
+    family: "уютная светлая гостиная с камином и большими окнами",
+    me: "утренняя пробежка на рассвете в красивом парке",
+    creativity: "светлая творческая мастерская с красками и растениями",
+    knowledge: "эстетичный рабочий стол с книгами, ноутбуком и чашкой кофе",
+    career: "панорамный современный офис с видом на вечерний город",
+    travel: "уютная улочка с видом на море в Италии на закате",
+};
+
 let zoom = 1;
 let panX = 0;
 let panY = 0;
@@ -19,6 +31,16 @@ let focusedSectorIndex = null;
 
 function refreshIcons() {
     if (window.lucide) window.lucide.createIcons();
+}
+
+function getRadioValue(name) {
+    const checked = document.querySelector(`input[name="${name}"]:checked`);
+    return checked ? checked.value : "";
+}
+
+function setRadioValue(name, val) {
+    const target = document.querySelector(`input[name="${name}"][value="${val}"]`);
+    if (target) target.checked = true;
 }
 
 function applyBackground(bgType, bgValue, bgImageUrl) {
@@ -101,7 +123,11 @@ let panStartX = 0;
 let panStartY = 0;
 
 viewport.addEventListener("pointerdown", (e) => {
-    if (e.target.closest(".board-item") || e.target.closest(".board-sector__label")) return;
+    if (
+        e.target.closest(".board-item") ||
+        e.target.closest(".board-sector__label") ||
+        e.target.closest(".board-floating-controls")
+    ) return;
     isPanning = true;
     panStartX = e.clientX - panX;
     panStartY = e.clientY - panY;
@@ -409,11 +435,19 @@ function createOrUpdateItemDOM(item, existingEl = null) {
 }
 
 const ctxMenu = document.getElementById("item-context-menu");
+const boardCtxMenu = document.getElementById("board-context-menu");
 const ctxFulfilledBtn = document.getElementById("ctx-fulfilled");
 const ctxFulfilledLabel = document.getElementById("ctx-fulfilled-label");
 let ctxTargetEl = null;
+let boardCtxPoint = { x: 495, y: 250, sector: "me" };
+
+function closeContextMenu() {
+    ctxMenu.hidden = true;
+    boardCtxMenu.hidden = true;
+}
 
 function openContextMenu(el, clientX, clientY) {
+    boardCtxMenu.hidden = true;
     ctxTargetEl = el;
     const isImage = el.dataset.type === "image";
     ctxFulfilledBtn.hidden = !isImage;
@@ -431,18 +465,72 @@ function openContextMenu(el, clientX, clientY) {
     ctxMenu.style.top = `${Math.max(8, top)}px`;
 }
 
-function closeContextMenu() {
+viewport.addEventListener("contextmenu", (e) => {
+    if (
+        e.target.closest(".board-item") ||
+        e.target.closest(".board-floating-controls") ||
+        e.target.closest(".board-sector__label")
+    ) return;
+    e.preventDefault();
     ctxMenu.hidden = true;
-}
+
+    const rect = viewport.getBoundingClientRect();
+    const bx = (e.clientX - rect.left - panX) / zoom;
+    const by = (e.clientY - rect.top - panY) / zoom;
+    boardCtxPoint = {
+        x: Math.max(0, Math.min(BOARD_W - 220, bx - 105)),
+        y: Math.max(0, Math.min(BOARD_H - 220, by - 110)),
+        sector: getSectorByPoint(bx, by),
+    };
+
+    boardCtxMenu.hidden = false;
+    const left = Math.min(e.clientX, window.innerWidth - 205);
+    const top = Math.min(e.clientY, window.innerHeight - 100);
+    boardCtxMenu.style.left = `${Math.max(8, left)}px`;
+    boardCtxMenu.style.top = `${Math.max(8, top)}px`;
+});
+
+document.getElementById("bctx-add-image").onclick = () => {
+    const p = boardCtxPoint;
+    closeContextMenu();
+    openCreateModal("image", p.x, p.y, p.sector);
+};
+
+document.getElementById("bctx-add-quote").onclick = () => {
+    const p = boardCtxPoint;
+    closeContextMenu();
+    openCreateModal("quote", p.x, p.y, p.sector);
+};
 
 document.addEventListener("pointerdown", (e) => {
-    if (!e.target.closest("#item-context-menu")) {
+    if (!e.target.closest("#item-context-menu") && !e.target.closest("#board-context-menu")) {
         closeContextMenu();
     }
 });
 
+const posterToggleBtn = document.getElementById("poster-toggle-btn");
+
+function setPosterMode(enabled) {
+    if (enabled) setSectorFocus(null);
+    viewport.classList.toggle("board-viewport--poster", enabled);
+    posterToggleBtn.title = enabled ? "Выйти из полного экрана" : "Полный экран";
+    posterToggleBtn.setAttribute("aria-label", posterToggleBtn.title);
+    posterToggleBtn.innerHTML = `<i class="icon" data-lucide="${enabled ? "minimize-2" : "maximize-2"}"></i>`;
+    refreshIcons();
+    fitBoard();
+}
+
+posterToggleBtn.onclick = () => {
+    setPosterMode(!viewport.classList.contains("board-viewport--poster"));
+};
+
 document.addEventListener("keydown", (e) => {
-    if (e.key === "Escape") closeContextMenu();
+    if (e.key === "Escape") {
+        closeContextMenu();
+        if (viewport.classList.contains("board-viewport--poster")) {
+            setPosterMode(false);
+        }
+    }
 });
 
 document.getElementById("ctx-edit").onclick = () => {
@@ -503,7 +591,9 @@ const panelFile = document.getElementById("panel-src-file");
 const panelAi = document.getElementById("panel-src-ai");
 const fileInput = document.getElementById("item-file-input");
 const filePreview = document.getElementById("item-file-preview");
+const captionWrap = document.getElementById("item-caption-wrap");
 const aiImgPrompt = document.getElementById("ai-img-prompt");
+const aiImgIdeaBtn = document.getElementById("ai-img-idea-btn");
 const aiImgGenBtn = document.getElementById("ai-img-gen-btn");
 const aiImgMoreBtn = document.getElementById("ai-img-more-btn");
 const aiImgStatus = document.getElementById("ai-img-status");
@@ -517,6 +607,20 @@ let editingEl = null;
 let dropCoords = { x: 495, y: 250 };
 let selectedAiImage = "";
 let aiStyleIndex = 0;
+
+function updateCaptionVisibility() {
+    captionWrap.hidden = getRadioValue("img_style") !== "polaroid";
+}
+
+document.querySelectorAll('input[name="img_style"]').forEach((r) => {
+    r.addEventListener("change", updateCaptionVisibility);
+});
+
+aiImgIdeaBtn.onclick = () => {
+    const sector = document.getElementById("item-sector-select").value;
+    aiImgPrompt.value = SECTOR_IDEAS[sector] || SECTOR_IDEAS.me;
+    aiImgPrompt.focus();
+};
 
 function switchSourceTab(src) {
     const isFile = src === "file";
@@ -567,9 +671,10 @@ function openCreateModal(type, x, y, sectorCode) {
     document.getElementById("item-modal-submit").textContent = "Добавить на карту";
     document.getElementById("item-sector-select").value = sectorCode;
     document.getElementById("item-caption-input").value = "";
-    document.getElementById("item-img-style").value = "polaroid";
+    setRadioValue("img_style", "polaroid");
     document.getElementById("item-quote-input").value = "";
-    document.getElementById("item-quote-style").value = "glass";
+    setRadioValue("quote_style", "glass");
+    updateCaptionVisibility();
 
     itemModal.showModal();
 }
@@ -589,15 +694,16 @@ function openEditModal(el) {
     document.getElementById("item-sector-select").value = el.dataset.sector;
 
     if (isImg) {
-        document.getElementById("item-img-style").value = el.dataset.style || "polaroid";
+        setRadioValue("img_style", el.dataset.style || "polaroid");
         document.getElementById("item-caption-input").value = el.dataset.caption || "";
         const imgTag = el.querySelector(".board-item__img");
         if (imgTag && imgTag.src) {
             filePreview.src = imgTag.src;
             filePreview.hidden = false;
         }
+        updateCaptionVisibility();
     } else {
-        document.getElementById("item-quote-style").value = el.dataset.style || "glass";
+        setRadioValue("quote_style", el.dataset.style || "glass");
         document.getElementById("item-quote-input").value = el.dataset.quote || "";
     }
 
@@ -782,7 +888,7 @@ itemForm.addEventListener("submit", async (e) => {
     fd.append("sector", document.getElementById("item-sector-select").value);
 
     if (modalItemType === "image") {
-        fd.append("style_variant", document.getElementById("item-img-style").value);
+        fd.append("style_variant", getRadioValue("img_style"));
         fd.append("caption", document.getElementById("item-caption-input").value);
         if (fileInput.files[0]) {
             fd.append("image", fileInput.files[0]);
@@ -790,7 +896,7 @@ itemForm.addEventListener("submit", async (e) => {
             fd.append("ai_image_data", selectedAiImage);
         }
     } else {
-        fd.append("style_variant", document.getElementById("item-quote-style").value);
+        fd.append("style_variant", getRadioValue("quote_style"));
         fd.append("quote_text", document.getElementById("item-quote-input").value);
     }
 
@@ -817,13 +923,16 @@ itemForm.addEventListener("submit", async (e) => {
         createOrUpdateItemDOM(data.item, modalMode === "edit" ? editingEl : null);
         itemModal.close();
         window.showToast(modalMode === "create" ? "Добавлено на карту" : "Обновлено", "success");
+    } catch (err) {
+        console.error(err);
+        window.showToast("Ошибка при сохранении", "error");
     } finally {
         submitBtn.disabled = false;
     }
 });
 
 const bgForm = document.getElementById("bg-form");
-const bgType = document.getElementById("bg-type");
+const bgTypeRadios = document.querySelectorAll('input[name="background_type"]');
 const bgValue = document.getElementById("bg-value");
 const bgColor1 = document.getElementById("bg-color-1");
 const bgColor2 = document.getElementById("bg-color-2");
@@ -839,7 +948,7 @@ function syncBgInputsFromValue() {
 }
 
 function updateBgPickerUI() {
-    const type = bgType.value;
+    const type = getRadioValue("background_type") || "color";
     bgColorsWrap.hidden = type === "image";
     bgPresets.hidden = type === "image";
     bgColor2.hidden = type !== "gradient";
@@ -855,12 +964,14 @@ function updateBgPickerUI() {
 syncBgInputsFromValue();
 updateBgPickerUI();
 
-bgType.addEventListener("change", () => {
-    updateBgPickerUI();
-    if (bgType.value !== "image") {
-        bgImageInput.value = "";
-        viewport.style.background = bgValue.value;
-    }
+bgTypeRadios.forEach((radio) => {
+    radio.addEventListener("change", () => {
+        updateBgPickerUI();
+        if (getRadioValue("background_type") !== "image") {
+            bgImageInput.value = "";
+            viewport.style.background = bgValue.value;
+        }
+    });
 });
 
 [bgColor1, bgColor2].forEach((input) => {
@@ -872,7 +983,7 @@ bgType.addEventListener("change", () => {
 
 document.querySelectorAll(".bg-preset").forEach((btn) => {
     btn.addEventListener("click", () => {
-        bgType.value = btn.dataset.type;
+        setRadioValue("background_type", btn.dataset.type);
         bgValue.value = btn.dataset.val;
         bgImageInput.value = "";
         syncBgInputsFromValue();
@@ -900,21 +1011,6 @@ bgForm.onsubmit = async (e) => {
     bgImageInput.value = "";
     document.getElementById("bg-details").open = false;
     window.showToast("Фон карты обновлён", "success");
-};
-
-const posterExitBtn = document.getElementById("poster-exit-btn");
-
-document.getElementById("poster-mode-btn").onclick = () => {
-    setSectorFocus(null);
-    viewport.classList.add("board-viewport--poster");
-    posterExitBtn.hidden = false;
-    fitBoard();
-};
-
-posterExitBtn.onclick = () => {
-    viewport.classList.remove("board-viewport--poster");
-    posterExitBtn.hidden = true;
-    fitBoard();
 };
 
 function cropImageCoverToCanvas(imgEl, boxW, boxH) {
