@@ -18,8 +18,20 @@ from .services.ai import generate_board_image, generate_daily_quote, generate_se
 
 User = get_user_model()
 
+SECTOR_ICONS = {
+    "wealth": "wallet",
+    "fame": "trophy",
+    "love": "heart",
+    "family": "home",
+    "me": "sparkles",
+    "creativity": "palette",
+    "knowledge": "book-open",
+    "career": "briefcase",
+    "travel": "plane",
+}
+
 SECTOR_META = [
-    {"code": code, "label": label, "pos": idx}
+    {"code": code, "label": label, "pos": idx, "icon": SECTOR_ICONS.get(code, "star")}
     for idx, (code, label) in enumerate(WishItem.Sector.choices, start=1)
 ]
 
@@ -444,3 +456,79 @@ def staff_toggle_user_view(request, user_id):
         target_user.save(update_fields=["is_staff"])
 
     return redirect("staff_dashboard")
+
+
+@login_required
+def stats_view(request):
+    selected_year_raw = request.GET.get("year", "")
+    selected_year = int(selected_year_raw) if selected_year_raw.isdigit() else None
+
+    all_maps = list(
+        WishMap.objects.filter(user=request.user).prefetch_related("items").order_by("year")
+    )
+
+    years_bucket = {}
+    for m in all_maps:
+        entry = years_bucket.setdefault(m.year, {"year": m.year, "maps": 0, "total": 0, "fulfilled": 0})
+        entry["maps"] += 1
+        img_items = [item for item in m.items.all() if item.item_type == WishItem.ItemType.IMAGE]
+        entry["total"] += len(img_items)
+        entry["fulfilled"] += sum(1 for item in img_items if item.is_fulfilled)
+
+    years_sorted = sorted(years_bucket.values(), key=lambda x: x["year"])
+    years_tabs = list(reversed(years_sorted))
+
+    filtered_maps = (
+        [m for m in all_maps if m.year == selected_year]
+        if selected_year is not None
+        else all_maps
+    )
+    wishes = [
+        item
+        for m in filtered_maps
+        for item in m.items.all()
+        if item.item_type == WishItem.ItemType.IMAGE
+    ]
+
+    total_wishes = len(wishes)
+    fulfilled_wishes = sum(1 for w in wishes if w.is_fulfilled)
+    overall_percent = round((fulfilled_wishes / total_wishes) * 100) if total_wishes else 0
+
+    sector_stats = []
+    for code, label in WishItem.Sector.choices:
+        s_wishes = [w for w in wishes if w.sector == code]
+        s_total = len(s_wishes)
+        s_fulfilled = sum(1 for w in s_wishes if w.is_fulfilled)
+        s_percent = round((s_fulfilled / s_total) * 100) if s_total else 0
+        sector_stats.append({
+            "code": code,
+            "label": label,
+            "total": s_total,
+            "fulfilled": s_fulfilled,
+            "percent": s_percent,
+            "icon": SECTOR_ICONS.get(code, "star"),
+        })
+
+    chart_data = {
+        "year_labels": [str(y["year"]) for y in years_sorted],
+        "year_total": [y["total"] for y in years_sorted],
+        "year_fulfilled": [y["fulfilled"] for y in years_sorted],
+        "sector_labels": [s["label"] for s in sector_stats],
+        "sector_total": [s["total"] for s in sector_stats],
+        "sector_fulfilled": [s["fulfilled"] for s in sector_stats],
+    }
+
+    return render(
+        request,
+        "core/stats.html",
+        {
+            "maps_count": len(filtered_maps),
+            "total_wishes": total_wishes,
+            "fulfilled_wishes": fulfilled_wishes,
+            "overall_percent": overall_percent,
+            "years_tabs": years_tabs,
+            "selected_year": str(selected_year) if selected_year is not None else "",
+            "sector_stats": sector_stats,
+            "chart_data": chart_data,
+        },
+    )

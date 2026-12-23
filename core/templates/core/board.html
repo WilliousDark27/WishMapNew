@@ -90,7 +90,10 @@
                          data-sector="{{ s.code }}"
                          data-label="{{ s.label }}"
                          data-index="{{ forloop.counter0 }}">
-                        <button class="board-sector__label" type="button">{{ s.label }}</button>
+                        <button class="board-sector__label" type="button">
+                            <i class="icon" data-lucide="{{ s.icon }}"></i>
+                            <span>{{ s.label }}</span>
+                        </button>
                     </div>
                 {% endfor %}
             </div>

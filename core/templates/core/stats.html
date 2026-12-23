@@ -1,0 +1,161 @@
+{% extends "core/base.html" %}
+{% load static %}
+
+{% block title %}Статистика — WishMap AI{% endblock %}
+
+{% block extra_styles %}
+    <link rel="stylesheet" href="{% static 'core/css/stats.css' %}">
+{% endblock %}
+
+{% block content %}
+    <div class="stats-header">
+        <h2>Статистика желаний</h2>
+        {% if years_tabs %}
+            <div class="stats-years">
+                <a class="stats-years__link {% if not selected_year %}stats-years__link--active{% endif %}" href="{% url 'stats' %}">Все годы</a>
+                {% for y in years_tabs %}
+                    <a class="stats-years__link {% if selected_year == y.year|stringformat:'s' %}stats-years__link--active{% endif %}" href="?year={{ y.year }}">{{ y.year }}</a>
+                {% endfor %}
+            </div>
+        {% endif %}
+    </div>
+
+    <div class="stats-kpis">
+        <div class="stats-kpi glass-card">
+            <div class="stats-kpi__label">Карт желаний</div>
+            <div class="stats-kpi__value">{{ maps_count }}</div>
+        </div>
+        <div class="stats-kpi glass-card">
+            <div class="stats-kpi__label">Всего желаний (фото)</div>
+            <div class="stats-kpi__value">{{ total_wishes }}</div>
+        </div>
+        <div class="stats-kpi glass-card">
+            <div class="stats-kpi__label">Сбылось</div>
+            <div class="stats-kpi__value stats-kpi__value--success">{{ fulfilled_wishes }}</div>
+        </div>
+        <div class="stats-kpi glass-card">
+            <div class="stats-kpi__label">Исполнение</div>
+            <div class="stats-kpi__value">{{ overall_percent }}%</div>
+        </div>
+    </div>
+
+    <div class="stats-charts">
+        <section class="stats-chart-card glass-card">
+            <h3>По годам</h3>
+            <div class="stats-chart-card__canvas-wrap">
+                <canvas id="yearsChart"></canvas>
+            </div>
+        </section>
+
+        <section class="stats-chart-card glass-card">
+            <h3>По 9 секторам жизни</h3>
+            <div class="stats-chart-card__canvas-wrap">
+                <canvas id="sectorsChart"></canvas>
+            </div>
+        </section>
+    </div>
+
+    <section class="stats-sectors glass-card">
+        <h3>Детализация по сетке 3×3</h3>
+        <div class="stats-sectors__grid">
+            {% for s in sector_stats %}
+                <div class="stats-sector-card {% if s.code == 'me' %}stats-sector-card--center{% endif %}">
+                    <div class="stats-sector-card__top">
+                        <span class="stats-sector-card__name">
+                            <i class="icon" data-lucide="{{ s.icon }}"></i>
+                            <span>{{ s.label }}</span>
+                        </span>
+                        <span class="stats-sector-card__percent">{{ s.percent }}%</span>
+                    </div>
+                    <div class="progress-track">
+                        <div class="progress-track__fill" data-progress="{{ s.percent }}"></div>
+                    </div>
+                    <div class="stats-sector-card__meta">Сбылось: {{ s.fulfilled }} из {{ s.total }}</div>
+                </div>
+            {% endfor %}
+        </div>
+    </section>
+
+    {{ chart_data|json_script:"stats-chart-data" }}
+{% endblock %}
+
+{% block extra_scripts %}
+    <script src="{% static 'core/js/chart.umd.min.js' %}"></script>
+    <script>
+        const chartData = JSON.parse(document.getElementById("stats-chart-data").textContent);
+
+        const commonOptions = {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: {
+                    position: "bottom",
+                    labels: {
+                        usePointStyle: true,
+                        boxWidth: 8,
+                        font: { family: "Onest, sans-serif", size: 12 }
+                    }
+                }
+            },
+            scales: {
+                x: {
+                    grid: { display: false },
+                    ticks: { font: { family: "Onest, sans-serif", size: 11 } }
+                },
+                y: {
+                    beginAtZero: true,
+                    ticks: { stepSize: 1, font: { family: "JetBrains Mono, monospace", size: 11 } },
+                    grid: { color: "rgba(15, 23, 42, 0.06)" }
+                }
+            }
+        };
+
+        new Chart(document.getElementById("yearsChart"), {
+            type: "bar",
+            data: {
+                labels: chartData.year_labels,
+                datasets: [
+                    {
+                        label: "Всего желаний",
+                        data: chartData.year_total,
+                        backgroundColor: "rgba(225, 29, 72, 0.22)",
+                        borderColor: "#E11D48",
+                        borderWidth: 1,
+                        borderRadius: 8
+                    },
+                    {
+                        label: "Сбылось",
+                        data: chartData.year_fulfilled,
+                        backgroundColor: "#10B981",
+                        borderRadius: 8
+                    }
+                ]
+            },
+            options: commonOptions
+        });
+
+        new Chart(document.getElementById("sectorsChart"), {
+            type: "bar",
+            data: {
+                labels: chartData.sector_labels,
+                datasets: [
+                    {
+                        label: "Всего желаний",
+                        data: chartData.sector_total,
+                        backgroundColor: "rgba(255, 46, 99, 0.22)",
+                        borderColor: "#FF2E63",
+                        borderWidth: 1,
+                        borderRadius: 8
+                    },
+                    {
+                        label: "Сбылось",
+                        data: chartData.sector_fulfilled,
+                        backgroundColor: "#10B981",
+                        borderRadius: 8
+                    }
+                ]
+            },
+            options: commonOptions
+        });
+    </script>
+{% endblock %}

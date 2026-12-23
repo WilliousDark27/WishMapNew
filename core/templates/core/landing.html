@@ -27,7 +27,10 @@
             <div class="landing-preview__grid">
                 {% for s in sectors %}
                     <div class="landing-preview__cell {% if s.code == 'me' %}landing-preview__cell--center{% endif %}">
-                        <span>{{ s.label }}</span>
+                        <span class="landing-preview__label">
+                            <i class="icon" data-lucide="{{ s.icon }}"></i>
+                            <span>{{ s.label }}</span>
+                        </span>
                         <span class="landing-preview__quote">
                             {% if s.code == 'me' %}Главный фокус{% else %}Картинка · Цитата{% endif %}
                         </span>

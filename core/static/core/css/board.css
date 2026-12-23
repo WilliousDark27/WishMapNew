@@ -193,12 +193,18 @@
     color: var(--text-secondary);
     cursor: pointer;
     transition: background var(--transition-fast), color var(--transition-fast);
+    gap: 5px;
 }
 
 .board-sector__label:hover {
     background: var(--accent-red);
     color: #fff;
     border-color: transparent;
+}
+
+.board-sector__label .icon {
+    width: 13px;
+    height: 13px;
 }
 
 .board-sector--center .board-sector__label {
