@@ -1,6 +1,8 @@
 import base64
 import json
 import uuid
+import calendar
+from datetime import date
 
 from django.contrib import messages
 from django.contrib.auth import authenticate, get_user_model, login, logout, update_session_auth_hash
@@ -11,10 +13,13 @@ from django.db.models import Count
 from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
+from django.utils import timezone
+from django.utils.dateparse import parse_date
 
 from .forms import LoginForm, RegisterForm, WishMapForm
-from .models import WishItem, WishMap, UserProfile
+from .models import WishItem, WishMap, UserProfile, LunarNote
 from .services.ai import generate_board_image, generate_daily_quote, generate_sector_quote
+from .services.lunar import get_lunar_info
 
 User = get_user_model()
 
@@ -532,3 +537,92 @@ def stats_view(request):
             "chart_data": chart_data,
         },
     )
+
+
+MONTH_NAMES_RU = [
+    "", "Январь", "Февраль", "Март", "Апрель", "Май", "Июнь",
+    "Июль", "Август", "Сентябрь", "Октябрь", "Ноябрь", "Декабрь",
+]
+
+
+@login_required
+def lunar_view(request):
+    today = timezone.localdate()
+    try:
+        year = int(request.GET.get("year", today.year))
+        month = int(request.GET.get("month", today.month))
+        if not (1 <= month <= 12 and 2000 <= year <= 2100):
+            raise ValueError
+    except ValueError:
+        year, month = today.year, today.month
+
+    prev_year, prev_month = (year - 1, 12) if month == 1 else (year, month - 1)
+    next_year, next_month = (year + 1, 1) if month == 12 else (year, month + 1)
+
+    cal = calendar.Calendar(firstweekday=0)
+    raw_weeks = cal.monthdatescalendar(year, month)
+
+    start_date = raw_weeks[0][0]
+    end_date = raw_weeks[-1][-1]
+    notes_qs = LunarNote.objects.filter(
+        user=request.user,
+        date__range=(start_date, end_date),
+    )
+    notes_map = {n.date: n.text for n in notes_qs}
+
+    weeks = []
+    for raw_week in raw_weeks:
+        week_cells = []
+        for d in raw_week:
+            info = get_lunar_info(d)
+            note_text = notes_map.get(d, "")
+            info.update({
+                "in_month": d.month == month,
+                "is_today": d == today,
+                "note_text": note_text,
+                "has_note": bool(note_text),
+            })
+            week_cells.append(info)
+        weeks.append(week_cells)
+
+    today_info = get_lunar_info(today)
+    today_note = LunarNote.objects.filter(user=request.user, date=today).first()
+    today_info["note_text"] = today_note.text if today_note else ""
+
+    return render(
+        request,
+        "core/lunar.html",
+        {
+            "today_info": today_info,
+            "weeks": weeks,
+            "year": year,
+            "month": month,
+            "month_name": MONTH_NAMES_RU[month],
+            "prev_year": prev_year,
+            "prev_month": prev_month,
+            "next_year": next_year,
+            "next_month": next_month,
+            "weekdays": ["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс"],
+        },
+    )
+
+
+@login_required
+@require_POST
+def save_lunar_note_api(request):
+    data = json.loads(request.body)
+    target_date = parse_date(data.get("date") or "")
+    if not target_date:
+        return JsonResponse({"error": "Некорректная дата."}, status=400)
+
+    text = (data.get("text") or "").strip()
+    if text:
+        LunarNote.objects.update_or_create(
+            user=request.user,
+            date=target_date,
+            defaults={"text": text},
+        )
+    else:
+        LunarNote.objects.filter(user=request.user, date=target_date).delete()
+
+    return JsonResponse({"ok": True, "has_note": bool(text), "text": text})

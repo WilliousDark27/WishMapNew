@@ -144,3 +144,22 @@ class UserProfile(models.Model):
 
     def __str__(self):
         return f"Профиль {self.user}"
+
+
+
+class LunarNote(models.Model):
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="lunar_notes",
+    )
+    date = models.DateField("Дата")
+    text = models.TextField("Заметка")
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        unique_together = ("user", "date")
+
+    def __str__(self):
+        return f"{self.user} — {self.date}"

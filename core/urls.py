@@ -28,4 +28,7 @@ urlpatterns = [
     path("staff/users/<int:user_id>/toggle/", views.staff_toggle_user_view, name="staff_toggle_user"),
 
     path("stats/", views.stats_view, name="stats"),
+
+    path("lunar/", views.lunar_view, name="lunar"),
+    path("lunar/note/", views.save_lunar_note_api, name="save_lunar_note_api"),
 ]

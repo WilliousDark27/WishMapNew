@@ -1,0 +1,197 @@
+{% extends "core/base.html" %}
+{% load static %}
+
+{% block title %}Лунный календарь — WishMap AI{% endblock %}
+
+{% block extra_styles %}
+    <link rel="stylesheet" href="{% static 'core/css/lunar.css' %}">
+{% endblock %}
+
+{% block content %}
+    <section class="lunar-hero">
+        <svg class="lunar-hero__moon" viewBox="0 0 100 100" aria-hidden="true">
+            <circle cx="50" cy="50" r="42" fill="#1E293B"></circle>
+            <path d="{{ today_info.svg_path }}" fill="#FEF3C7"></path>
+            <circle cx="50" cy="50" r="42" fill="none" stroke="rgba(255,255,255,0.2)" stroke-width="1.5"></circle>
+        </svg>
+
+        <div class="lunar-hero__content">
+            <span class="lunar-hero__eyebrow">Сегодня · {{ today_info.date|date:"d E Y" }}</span>
+            <h1 class="lunar-hero__title">{{ today_info.phase_name }}</h1>
+            <div class="lunar-hero__metrics">
+                <span class="lunar-hero__pill">{{ today_info.lunar_day }}-й лунный день</span>
+                <span class="lunar-hero__pill">Освещённость: {{ today_info.illumination }}%</span>
+            </div>
+            <p class="lunar-hero__tip">{{ today_info.tip }}</p>
+            <button class="btn btn--primary btn--sm lunar-hero__btn"
+                    type="button"
+                    id="today-note-btn"
+                    data-date="{{ today_info.iso }}"
+                    data-date-label="{{ today_info.date|date:'d E Y' }}"
+                    data-phase="{{ today_info.phase_name }}"
+                    data-lunar-day="{{ today_info.lunar_day }}"
+                    data-illum="{{ today_info.illumination }}"
+                    data-tip="{{ today_info.tip }}"
+                    data-path="{{ today_info.svg_path }}"
+                    data-note="{{ today_info.note_text }}">
+                <i class="icon" data-lucide="notebook-pen"></i>
+                {% if today_info.note_text %}Открыть заметку на сегодня{% else %}Добавить заметку на сегодня{% endif %}
+            </button>
+        </div>
+    </section>
+
+    <section class="lunar-calendar glass-card" id="lunar-root" data-csrf="{{ csrf_token }}">
+        <div class="lunar-calendar__header">
+            <h2 class="lunar-calendar__title">{{ month_name }} {{ year }}</h2>
+            <div class="lunar-calendar__nav">
+                <a class="btn btn--ghost btn--sm" href="?year={{ prev_year }}&month={{ prev_month }}">← Пред.</a>
+                <a class="btn btn--ghost btn--sm" href="{% url 'lunar' %}">Сегодня</a>
+                <a class="btn btn--ghost btn--sm" href="?year={{ next_year }}&month={{ next_month }}">След. →</a>
+            </div>
+        </div>
+
+        <div class="lunar-calendar__scroll">
+            <div class="lunar-grid">
+                {% for wd in weekdays %}
+                    <div class="lunar-grid__weekday">{{ wd }}</div>
+                {% endfor %}
+
+                {% for week in weeks %}
+                    {% for day in week %}
+                        <button class="lunar-day {% if not day.in_month %}lunar-day--outside{% endif %} {% if day.is_today %}lunar-day--today{% endif %} {% if day.phase_code == 'new' %}lunar-day--new{% elif day.phase_code == 'full' %}lunar-day--full{% endif %}"
+                                type="button"
+                                data-date="{{ day.iso }}"
+                                data-date-label="{{ day.date|date:'d E Y' }}"
+                                data-phase="{{ day.phase_name }}"
+                                data-lunar-day="{{ day.lunar_day }}"
+                                data-illum="{{ day.illumination }}"
+                                data-tip="{{ day.tip }}"
+                                data-path="{{ day.svg_path }}"
+                                data-note="{{ day.note_text }}">
+                            <div class="lunar-day__top">
+                                <span class="lunar-day__num">{{ day.date.day }}</span>
+                                <svg class="lunar-day__moon" viewBox="0 0 100 100" aria-hidden="true">
+                                    <circle cx="50" cy="50" r="42" fill="#334155"></circle>
+                                    <path d="{{ day.svg_path }}" fill="#FEF3C7"></path>
+                                </svg>
+                            </div>
+                            <div class="lunar-day__meta">
+                                <span class="lunar-day__lunar-num">{{ day.lunar_day }} л.д. · {{ day.illumination }}%</span>
+                                {% if day.is_special %}
+                                    <span class="lunar-day__special">{{ day.phase_name }}</span>
+                                {% endif %}
+                                <span class="lunar-day__note-badge" {% if not day.has_note %}hidden{% endif %}>
+                                    <i class="icon" data-lucide="file-text"></i> Заметка
+                                </span>
+                            </div>
+                        </button>
+                    {% endfor %}
+                {% endfor %}
+            </div>
+        </div>
+    </section>
+
+    <dialog class="lunar-modal" id="lunar-modal">
+        <div class="lunar-modal__header">
+            <h3 class="lunar-modal__title" id="lunar-modal-date">Дата</h3>
+            <button class="btn btn--ghost btn--sm" type="button" id="lunar-modal-close">
+                <i class="icon" data-lucide="x"></i>
+            </button>
+        </div>
+
+        <div class="lunar-modal__info">
+            <svg class="lunar-modal__moon" viewBox="0 0 100 100" aria-hidden="true">
+                <circle cx="50" cy="50" r="42" fill="#1E293B"></circle>
+                <path id="lunar-modal-path" d="" fill="#FEF3C7"></path>
+            </svg>
+            <div>
+                <div class="lunar-modal__phase" id="lunar-modal-phase"></div>
+                <div class="lunar-modal__sub" id="lunar-modal-sub"></div>
+            </div>
+        </div>
+
+        <p class="lunar-modal__tip" id="lunar-modal-tip"></p>
+
+        <form id="lunar-note-form">
+            <div class="lunar-modal__field">
+                <label for="lunar-note-text">Личная заметка / намерение на этот день</label>
+                <textarea id="lunar-note-text" rows="4" placeholder="Запишите мысль, желание или итог дня..."></textarea>
+            </div>
+            <div class="lunar-modal__actions">
+                <button class="btn btn--ghost" type="button" id="lunar-modal-cancel">Закрыть</button>
+                <button class="btn btn--primary" type="submit" id="lunar-modal-save">Сохранить</button>
+            </div>
+        </form>
+    </dialog>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+    const lunarRoot = document.getElementById("lunar-root");
+    const csrfToken = lunarRoot.dataset.csrf;
+    const lunarModal = document.getElementById("lunar-modal");
+    const noteText = document.getElementById("lunar-note-text");
+    const todayBtn = document.getElementById("today-note-btn");
+
+    let activeDate = "";
+
+    function openLunarModal(btn) {
+        activeDate = btn.dataset.date;
+        document.getElementById("lunar-modal-date").textContent = btn.dataset.dateLabel;
+        document.getElementById("lunar-modal-phase").textContent = btn.dataset.phase;
+        document.getElementById("lunar-modal-sub").textContent = `${btn.dataset.lunarDay}-й лунный день · ${btn.dataset.illum}%`;
+        document.getElementById("lunar-modal-tip").textContent = btn.dataset.tip;
+        document.getElementById("lunar-modal-path").setAttribute("d", btn.dataset.path);
+        noteText.value = btn.dataset.note || "";
+        lunarModal.showModal();
+    }
+
+    document.querySelectorAll(".lunar-day").forEach((btn) => {
+        btn.addEventListener("click", () => openLunarModal(btn));
+    });
+
+    todayBtn.addEventListener("click", () => openLunarModal(todayBtn));
+    document.getElementById("lunar-modal-close").onclick = () => lunarModal.close();
+    document.getElementById("lunar-modal-cancel").onclick = () => lunarModal.close();
+
+    document.getElementById("lunar-note-form").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const saveBtn = document.getElementById("lunar-modal-save");
+        saveBtn.disabled = true;
+
+        try {
+            const res = await fetch("/lunar/note/", {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json",
+                    "X-CSRFToken": csrfToken,
+                },
+                body: JSON.stringify({
+                    date: activeDate,
+                    text: noteText.value,
+                }),
+            });
+            const data = await res.json();
+            if (!res.ok) {
+                window.showToast(data.error || "Не удалось сохранить заметку", "error");
+                return;
+            }
+
+            document.querySelectorAll(`[data-date="${activeDate}"]`).forEach((el) => {
+                el.dataset.note = data.text;
+                const badge = el.querySelector(".lunar-day__note-badge");
+                if (badge) badge.hidden = !data.has_note;
+            });
+
+            if (todayBtn.dataset.date === activeDate) {
+                todayBtn.dataset.note = data.text;
+            }
+
+            lunarModal.close();
+            window.showToast(data.has_note ? "Заметка сохранена" : "Заметка удалена", "success");
+        } finally {
+            saveBtn.disabled = false;
+        }
+    });
+</script>
+{% endblock %}
